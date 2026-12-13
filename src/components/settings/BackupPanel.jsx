@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { RefreshCw, Trash2, Plus, Tag, ZoomIn, ZoomOut, Eye, Users, KeyRound } from 'lucide-react';
+import { RefreshCw, Trash2, Plus, Tag, ZoomIn, ZoomOut, Eye, EyeOff, Users, KeyRound, Sparkles, Check } from 'lucide-react';
 import { db, seedInitialData } from '../../db/database';
 import { useCategories } from '../../hooks/useCategories';
+import { getGeminiApiKey, saveGeminiApiKey, removeGeminiApiKey } from '../../services/aiShoppingService';
 import ShareCodeModal from './ShareCodeModal';
 
 export default function BackupPanel({ shareCode, onChangeCode }) {
@@ -15,6 +16,26 @@ export default function BackupPanel({ shareCode, onChangeCode }) {
   const [fontZoom, setFontZoom] = useState(() => {
     return Number(localStorage.getItem('dispensa_font_zoom') || 100);
   });
+
+  // Chiave API Gemini (salvata solo in localStorage)
+  const [geminiKey, setGeminiKey] = useState(() => getGeminiApiKey());
+  const [showGeminiKey, setShowGeminiKey] = useState(false);
+
+  const handleSaveGeminiKey = (e) => {
+    e.preventDefault();
+    const saved = saveGeminiApiKey(geminiKey);
+    setGeminiKey(saved);
+    setStatusMsg({
+      type: 'success',
+      text: saved ? 'Chiave API Gemini salvata in locale!' : 'Chiave API Gemini rimossa.',
+    });
+  };
+
+  const handleClearGeminiKey = () => {
+    removeGeminiApiKey();
+    setGeminiKey('');
+    setStatusMsg({ type: 'success', text: 'Chiave API Gemini rimossa.' });
+  };
 
   const handleZoomChange = (newZoom) => {
     const clamped = Math.min(150, Math.max(90, newZoom));
@@ -225,6 +246,62 @@ export default function BackupPanel({ shareCode, onChangeCode }) {
             </button>
           ))}
         </div>
+      </div>
+
+      {/* 5. Assistente AI (Gemini API Key) */}
+      <div className="bg-white dark:bg-gray-800 rounded-2xl p-5 border border-purple-500/30 dark:border-purple-500/20 shadow-xs">
+        <div className="flex items-center justify-between mb-1">
+          <h2 className="text-base font-bold text-gray-900 dark:text-white flex items-center gap-2">
+            <Sparkles className="w-5 h-5 text-purple-500" /> Assistente AI (Gemini)
+          </h2>
+          {getGeminiApiKey() && (
+            <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+              <Check className="w-3 h-3" /> Configurata
+            </span>
+          )}
+        </div>
+        <p className="text-xs text-gray-500 dark:text-gray-400 mb-3">
+          Usata per importare/esportare la lista della spesa con l’AI. La chiave resta salvata solo su questo dispositivo.
+        </p>
+
+        <form onSubmit={handleSaveGeminiKey} className="space-y-2.5">
+          <div className="relative flex items-center">
+            <input
+              type={showGeminiKey ? 'text' : 'password'}
+              value={geminiKey}
+              onChange={(e) => setGeminiKey(e.target.value)}
+              placeholder="Incolla la tua Gemini API Key (AIza...)"
+              autoComplete="off"
+              className="w-full pl-3 pr-10 py-2.5 bg-gray-100 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500 font-mono"
+            />
+            <button
+              type="button"
+              onClick={() => setShowGeminiKey((v) => !v)}
+              className="absolute right-2.5 p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
+              aria-label={showGeminiKey ? 'Nascondi chiave API' : 'Mostra chiave API'}
+            >
+              {showGeminiKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+            </button>
+          </div>
+
+          <div className="flex gap-2">
+            <button
+              type="submit"
+              className="flex-1 py-2 px-3 bg-purple-600 hover:bg-purple-700 text-white font-bold rounded-xl text-xs transition-colors"
+            >
+              Salva Chiave
+            </button>
+            {geminiKey && (
+              <button
+                type="button"
+                onClick={handleClearGeminiKey}
+                className="py-2 px-3 bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 font-semibold rounded-xl text-xs border border-red-200 dark:border-red-800 hover:bg-red-100 dark:hover:bg-red-900/50 transition-colors"
+              >
+                Rimuovi
+              </button>
+            )}
+          </div>
+        </form>
       </div>
     </div>
   );

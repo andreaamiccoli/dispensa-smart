@@ -1,15 +1,17 @@
 import React, { useState } from 'react';
-import { ShoppingBag, CheckCheck, Trash2 } from 'lucide-react';
+import { ShoppingBag, CheckCheck, Trash2, Sparkles } from 'lucide-react';
 import { useShoppingList } from '../../hooks/useShoppingList';
 import { useCategories } from '../../hooks/useCategories';
 import ShoppingListItem from './ShoppingListItem';
 import QuickAddInput from './QuickAddInput';
+import AIShoppingModal from './AIShoppingModal';
 import { clearCompletedShoppingItems } from '../../db/database';
 
 export default function ShoppingList() {
   const { activeItems, completedItems, isLoading } = useShoppingList();
   const { categories } = useCategories();
   const [showCompleted, setShowCompleted] = useState(true);
+  const [isAIModalOpen, setIsAIModalOpen] = useState(false);
 
   const handleClearCompleted = async () => {
     if (confirm('Eliminare definitivamente tutti gli elementi completati dalla lista?')) {
@@ -36,9 +38,20 @@ export default function ShoppingList() {
     <div className="pb-28 max-w-md mx-auto px-4 pt-4">
       {/* Header */}
       <div className="mb-4">
-        <h1 className="text-2xl font-black text-gray-900 dark:text-white tracking-tight mb-3">
-          Lista della Spesa
-        </h1>
+        <div className="flex items-center justify-between gap-2 mb-3">
+          <h1 className="text-2xl font-black text-gray-900 dark:text-white tracking-tight">
+            Lista della Spesa
+          </h1>
+          <button
+            type="button"
+            onClick={() => setIsAIModalOpen(true)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-purple-100 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800 hover:bg-purple-200 dark:hover:bg-purple-900/60 transition-colors shrink-0"
+            title="Importa o esporta la lista con AI"
+          >
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>AI</span>
+          </button>
+        </div>
 
         {/* Input per aggiunta rapida */}
         <QuickAddInput />
@@ -151,6 +164,13 @@ export default function ShoppingList() {
             </div>
           )}
         </div>
+      )}
+
+      {isAIModalOpen && (
+        <AIShoppingModal
+          activeItems={activeItems}
+          onClose={() => setIsAIModalOpen(false)}
+        />
       )}
     </div>
   );
