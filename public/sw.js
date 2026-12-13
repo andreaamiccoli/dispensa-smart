@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dispensa-smart-v12';
+const CACHE_NAME = 'dispensa-smart-v13';
 const APP_SHELL_ASSETS = [
   './',
   './index.html',

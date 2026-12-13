@@ -287,22 +287,71 @@ export async function deleteSubFolder(id) {
 }
 
 /**
- * Aggiunge un elemento manuale alla lista della spesa
+ * Aggiunge un elemento manuale alla lista della spesa.
+ * Se esiste già un elemento non spuntato corrispondente, ne incrementa la quantità.
  */
 export async function addShoppingItem(itemData) {
-  const now = new Date().toISOString();
-  const id = await db.shoppingList.add({
-    pantryItemId: itemData.pantryItemId || null,
-    name: itemData.name.trim(),
-    category: itemData.category || 'Altro',
-    unitType: itemData.unitType || 'unit',
-    quantity: Number(itemData.quantity || 1),
-    checked: false,
-    addedAt: now,
-    source: itemData.source || 'manual',
+  const res = await db.transaction('rw', db.shoppingList, async () => {
+    const now = new Date().toISOString();
+    const trimmedName = itemData.name.trim();
+    const normalizedName = trimmedName.toLowerCase();
+    const itemCategory = itemData.category || 'Altro';
+    const qtyToAdd = Math.max(1, Number(itemData.quantity || 1));
+
+    const existingItems = await db.shoppingList
+      .filter((item) => {
+        if (item.checked) return false;
+        if (itemData.pantryItemId && item.pantryItemId === itemData.pantryItemId) {
+          return true;
+        }
+        return (
+          item.name?.trim().toLowerCase() === normalizedName &&
+          (item.category || 'Altro') === itemCategory
+        );
+      })
+      .toArray();
+
+    if (existingItems.length > 0) {
+      const target = existingItems[0];
+      await db.shoppingList.update(target.id, {
+        quantity: Number(target.quantity || 0) + qtyToAdd,
+        addedAt: now,
+      });
+      return target.id;
+    }
+
+    return await db.shoppingList.add({
+      pantryItemId: itemData.pantryItemId || null,
+      name: trimmedName,
+      category: itemCategory,
+      unitType: itemData.unitType || 'unit',
+      quantity: qtyToAdd,
+      checked: false,
+      addedAt: now,
+      source: itemData.source || 'manual',
+    });
   });
+
   pushLocalDataToCloud();
-  return id;
+  return res;
+}
+
+/**
+ * Modifica la quantità di un elemento già presente nella lista della spesa
+ */
+export async function adjustShoppingItemQuantity(shoppingItemId, delta = 1) {
+  const res = await db.transaction('rw', db.shoppingList, async () => {
+    const sItem = await db.shoppingList.get(shoppingItemId);
+    if (!sItem) return;
+
+    const nextQty = Math.max(1, Number(sItem.quantity || 1) + delta);
+    await db.shoppingList.update(shoppingItemId, {
+      quantity: nextQty,
+    });
+  });
+
+  pushLocalDataToCloud();
+  return res;
 }
 
 /**

@@ -1,7 +1,7 @@
 import React from 'react';
 import { Check, Trash2, RefreshCw } from 'lucide-react';
 import { formatQuantity } from '../../utils/unitHelpers';
-import { toggleShoppingItem, db } from '../../db/database';
+import { toggleShoppingItem, adjustShoppingItemQuantity, db } from '../../db/database';
 
 export default function ShoppingListItem({ item, categoryColor }) {
   const isAuto = item.source === 'auto';
@@ -15,6 +15,11 @@ export default function ShoppingListItem({ item, categoryColor }) {
   const handleDelete = async (e) => {
     e.stopPropagation();
     await db.shoppingList.delete(item.id);
+  };
+
+  const handleIncrementOne = async (e) => {
+    e.stopPropagation();
+    await adjustShoppingItemQuantity(item.id, 1);
   };
 
   return (
@@ -87,15 +92,30 @@ export default function ShoppingListItem({ item, categoryColor }) {
         </div>
       </div>
 
-      {/* Pulsante di eliminazione */}
-      <button
-        type="button"
-        onClick={handleDelete}
-        className="w-11 h-11 flex items-center justify-center text-gray-400 hover:text-red-500 dark:hover:text-red-400 rounded-lg hover:bg-black/10 dark:hover:bg-white/10 transition-colors shrink-0"
-        aria-label="Rimuovi dalla lista"
-      >
-        <Trash2 className="w-4 h-4" />
-      </button>
+      {/* Azioni: +1 rapido e eliminazione */}
+      <div className="flex items-center gap-1 shrink-0">
+        {!item.checked && (
+          <button
+            type="button"
+            onClick={handleIncrementOne}
+            className="h-9 px-2.5 flex items-center justify-center rounded-lg text-xs font-extrabold border transition-all active:scale-95 bg-white/60 dark:bg-gray-900/60 hover:bg-white dark:hover:bg-gray-800"
+            style={{ borderColor: `${color}88`, color }}
+            aria-label={`Aggiungi 1 a ${item.name}`}
+            title="Aumenta quantità di 1"
+          >
+            +1
+          </button>
+        )}
+
+        <button
+          type="button"
+          onClick={handleDelete}
+          className="w-11 h-11 flex items-center justify-center text-gray-400 hover:text-red-500 dark:hover:text-red-400 rounded-lg hover:bg-black/10 dark:hover:bg-white/10 transition-colors shrink-0"
+          aria-label="Rimuovi dalla lista"
+        >
+          <Trash2 className="w-4 h-4" />
+        </button>
+      </div>
     </div>
   );
 }

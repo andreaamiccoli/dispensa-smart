@@ -1,11 +1,21 @@
-import React, { useState } from 'react';
-import { AlertTriangle, Edit2, Trash2, FolderInput } from 'lucide-react';
+import React, { useState, useRef, useEffect } from 'react';
+import { AlertTriangle, Edit2, Trash2, FolderInput, ShoppingCart, Check } from 'lucide-react';
 import UnitStepper from '../shared/UnitStepper';
-import { updatePantryStock, deletePantryItem } from '../../db/database';
+import { updatePantryStock, deletePantryItem, addShoppingItem } from '../../db/database';
 
 export default function PantryCard({ item, categoryColor, onEdit, onMove }) {
   const [touchStartX, setTouchStartX] = useState(null);
   const [swipingLeft, setSwipingLeft] = useState(false);
+  const [addedFeedback, setAddedFeedback] = useState(false);
+  const feedbackTimeoutRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (feedbackTimeoutRef.current) {
+        clearTimeout(feedbackTimeoutRef.current);
+      }
+    };
+  }, []);
 
   const isLowStock = item.currentStock <= item.minThreshold;
 
@@ -18,6 +28,25 @@ export default function PantryCard({ item, categoryColor, onEdit, onMove }) {
     if (confirm(`Eliminare "${item.name}" dalla dispensa?`)) {
       await deletePantryItem(item.id);
     }
+  };
+
+  const handleQuickAddShopping = async (e) => {
+    e.stopPropagation();
+    await addShoppingItem({
+      pantryItemId: item.id,
+      name: item.name,
+      category: item.category,
+      unitType: item.unitType,
+      quantity: 1,
+      source: 'manual',
+    });
+    setAddedFeedback(true);
+    if (feedbackTimeoutRef.current) {
+      clearTimeout(feedbackTimeoutRef.current);
+    }
+    feedbackTimeoutRef.current = setTimeout(() => {
+      setAddedFeedback(false);
+    }, 1200);
   };
 
   // Touch gesture support for swipe-left decrement
@@ -107,8 +136,8 @@ export default function PantryCard({ item, categoryColor, onEdit, onMove }) {
         )}
       </div>
 
-      {/* Stepper +/- visibile e compatto */}
-      <div className="pt-2 border-t border-gray-100 dark:border-gray-750 flex flex-col items-center gap-1">
+      {/* Stepper +/- visibile e compatto + tasto rapido +1 Spesa */}
+      <div className="pt-2 border-t border-gray-100 dark:border-gray-750 flex flex-col items-center gap-2">
         <UnitStepper
           value={item.currentStock}
           step={item.step}
@@ -116,6 +145,30 @@ export default function PantryCard({ item, categoryColor, onEdit, onMove }) {
           onChange={handleStockChange}
           compact={true}
         />
+
+        <button
+          type="button"
+          onClick={handleQuickAddShopping}
+          aria-label={`Aggiungi 1 ${item.name} alla lista della spesa`}
+          title="Aggiungi 1 alla lista della spesa"
+          className={`w-full flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-xl text-xs font-bold transition-all active:scale-95 ${
+            addedFeedback
+              ? 'bg-emerald-600 text-white shadow-xs'
+              : 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/70 hover:bg-emerald-100 dark:hover:bg-emerald-900/60'
+          }`}
+        >
+          {addedFeedback ? (
+            <>
+              <Check className="w-3.5 h-3.5 stroke-[2.5]" />
+              <span>Aggiunto +1</span>
+            </>
+          ) : (
+            <>
+              <ShoppingCart className="w-3.5 h-3.5" />
+              <span>+1 Spesa</span>
+            </>
+          )}
+        </button>
       </div>
     </div>
   );
